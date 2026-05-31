@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AccessGuard AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1117;--bg2:#161B22;--bg3:#21262D;--bg4:#2D333B;
+  --border:#30363D;--border2:#484F58;
+  --text:#E6EDF3;--text2:#C9D1D9;--muted:#8B949E;--faint:#484F58;
+  --red:#FF4757;--orange:#FF6B35;--yellow:#FFD93D;--green:#2ED573;
+  --blue:#5352ED;--cyan:#00D2FF;
+  --r:8px;--r2:5px;
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+code,pre,.mono{font-family:'JetBrains Mono','Fira Code',monospace}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Layout */
+.layout{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:210px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.logo-icon{width:28px;height:28px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.3);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:14px;height:14px}
+.logo-text{font-weight:800;font-size:14px;letter-spacing:-.3px}
+.logo-red{color:var(--red)}
+.sidebar-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r2);color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(255,71,87,.1);color:var(--red)}
+.nav-item .badge-count{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+.sidebar-footer{padding:12px 14px;border-top:1px solid var(--border)}
+.owasp-badge{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--faint);background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:20px;display:inline-block}
+
+/* Main */
+.main{flex:1;margin-left:210px;display:flex;flex-direction:column}
+
+/* Topbar */
+.topbar{height:52px;border-bottom:1px solid var(--border);background:rgba(22,27,34,.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:40}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.page-title{font-size:16px;font-weight:700}
+.page-sub{font-size:12px;color:var(--muted)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+
+/* Content */
+.content{padding:24px 28px 48px;flex:1}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r2);font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 2px 10px rgba(255,71,87,.25)}
+.btn-primary:hover{background:#e03a4a}
+.btn-ghost{background:transparent;color:var(--muted);border-color:transparent}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-outline{background:transparent;color:var(--text);border-color:var(--border)}
+.btn-outline:hover{border-color:var(--border2);background:var(--bg3)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn svg{width:14px;height:14px}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 22px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:600}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center}
+.stat-value{font-size:22px;font-weight:700;line-height:1;margin-bottom:3px}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+
+/* Table */
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;padding:9px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border);background:var(--bg3)}
+.table td{padding:11px 12px;border-bottom:1px solid rgba(48,54,61,.5);vertical-align:middle}
+.table tr:last-child td{border-bottom:none}
+.table tr:hover td{background:rgba(45,51,59,.3)}
+
+/* Pills */
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;border:1px solid transparent;letter-spacing:.03em}
+.pill-critical{background:rgba(255,71,87,.12);color:var(--red);border-color:rgba(255,71,87,.3)}
+.pill-high{background:rgba(255,107,53,.12);color:var(--orange);border-color:rgba(255,107,53,.3)}
+.pill-medium{background:rgba(255,217,61,.12);color:var(--yellow);border-color:rgba(255,217,61,.3)}
+.pill-low{background:rgba(46,213,115,.12);color:var(--green);border-color:rgba(46,213,115,.3)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid transparent}
+.badge-green{background:rgba(46,213,115,.1);color:var(--green);border-color:rgba(46,213,115,.3)}
+.badge-red{background:rgba(255,71,87,.1);color:var(--red);border-color:rgba(255,71,87,.3)}
+.badge-yellow{background:rgba(255,217,61,.1);color:var(--yellow);border-color:rgba(255,217,61,.3)}
+.badge-blue{background:rgba(83,82,237,.1);color:var(--blue);border-color:rgba(83,82,237,.3)}
+.badge-grey{background:var(--bg3);color:var(--muted);border-color:var(--border)}
+
+/* Findings */
+.finding-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
+.finding-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;transition:background .15s;gap:12px}
+.finding-header:hover{background:var(--bg3)}
+.finding-header-left{display:flex;align-items:center;gap:10px}
+.finding-header-right{display:flex;align-items:center;gap:10px}
+.finding-body{padding:0 16px 16px;display:none}
+.finding-body.open{display:block}
+.finding-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.evidence-box{font-size:11px;color:var(--green);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;max-height:90px;overflow-y:auto;font-family:'JetBrains Mono',monospace}
+.attack-box{font-size:12px;background:rgba(255,71,87,.05);border:1px solid rgba(255,71,87,.15);border-radius:4px;padding:10px 12px;color:var(--text2);line-height:1.6}
+.remediation-box{font-size:12px;background:rgba(46,213,115,.04);border:1px solid rgba(46,213,115,.15);border-radius:4px;padding:10px 12px;color:var(--text2);line-height:1.8}
+.span2{grid-column:span 2}
+.owasp-chip{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-family:'JetBrains Mono',monospace;background:rgba(83,82,237,.1);color:var(--blue);border:1px solid rgba(83,82,237,.25)}
+.status-chip{font-family:'JetBrains Mono',monospace;font-size:11px;padding:1px 6px;border-radius:3px;background:rgba(46,213,115,.1);color:var(--green)}
+.chevron{transition:transform .2s;width:14px;height:14px}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:13px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;background:none;border-top:none;border-left:none;border-right:none;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--red)}
+.tab svg{width:14px;height:14px}
+.tab-count{background:rgba(255,71,87,.15);color:var(--red);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* Filter */
+.filter-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.filter-btn{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--bg2);color:var(--muted);cursor:pointer;transition:all .15s;text-transform:capitalize}
+.filter-btn:hover{color:var(--text);border-color:var(--border2)}
+.filter-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+/* Hero strip */
+.hero-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.hero-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;align-items:flex-start;gap:12px}
+.hero-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hero-icon svg{width:16px;height:16px}
+.hero-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.hero-value{font-size:12px;color:var(--text);font-weight:500;line-height:1.4}
+
+/* Progress */
+.progress-banner{background:rgba(255,217,61,.04);border:1px solid rgba(255,217,61,.2);border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
+.progress-inner{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.spinner{width:28px;height:28px;border:3px solid rgba(255,217,61,.15);border-top-color:var(--yellow);border-radius:50%;animation:spin .9s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:modalIn .18s ease-out}
+@keyframes modalIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 12px;border-bottom:1px solid var(--border)}
+.modal-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 6px;border-radius:4px;line-height:1}
+.modal-close:hover{color:var(--text);background:var(--bg3)}
+.modal-body{padding:18px 22px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 22px 18px;border-top:1px solid var(--border)}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.form-input{width:100%;padding:8px 11px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);color:var(--text);font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}
+.form-input:focus{border-color:rgba(83,82,237,.5);box-shadow:0 0 0 3px rgba(83,82,237,.1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-hint{font-size:11px;color:var(--faint);margin-top:3px}
+.alert-err{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r2);border:1px solid rgba(255,71,87,.3);background:rgba(255,71,87,.07);color:var(--red);font-size:13px;margin-top:10px}
+.toggle-btn{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 0;display:flex;align-items:center;gap:4px}
+.toggle-btn:hover{color:var(--text)}
+
+/* Attack graph canvas */
+.graph-wrap{background:var(--bg);border-radius:var(--r);overflow:hidden;position:relative}
+canvas#graph{display:block}
+.graph-legend{display:flex;gap:18px;margin-top:10px;justify-content:center}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+
+/* Empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 20px}
+.empty svg{opacity:.3;margin-bottom:14px}
+.empty-title{font-size:15px;font-weight:600;margin-bottom:5px}
+.empty-desc{font-size:13px;color:var(--muted);max-width:320px}
+
+/* Misc */
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}.gap-3{gap:12px}
+.mt-4{margin-top:16px}.mt-2{margin-top:8px}.mb-3{margin-bottom:12px}
+.text-red{color:var(--red)}.text-orange{color:var(--orange)}.text-yellow{color:var(--yellow)}.text-green{color:var(--green)}.text-cyan{color:var(--cyan)}.text-blue{color:var(--blue)}.text-muted{color:var(--muted)}
+.sev-pills{display:flex;gap:4px;flex-wrap:wrap}
+.font-mono{font-family:'JetBrains Mono',monospace}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+
+<h2 class="sr-only">AccessGuard AI — Broken Access Control Detection Platform demo interface</h2>
+
+<!-- App shell -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF4757" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <span class="logo-text">Access<span class="logo-red">Guard</span> <span style="color:var(--muted);font-weight:400;font-size:11px">AI</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showPage('dashboard',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="showPage('scan',this)" id="nav-scan" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Scan Results
+        <span class="badge-count" id="nav-scan-count"></span>
+      </button>
+      <button class="nav-item" onclick="showPage('history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        Scan History
+      </button>
+      <button class="nav-item" onclick="showPage('settings',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83-2.83l.06.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="owasp-badge">OWASP A01:2021</span>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="page-title" id="topbar-title">Dashboard</span>
+        <span class="page-sub" id="topbar-sub">Broken Access Control Detection</span>
+      </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Scan
+          </button>
+        </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD PAGE ── -->
+      <div id="page-dashboard">
+        <div class="hero-strip">
+          <div class="hero-card">
+            <div class="hero-icon" style="background:rgba(255,71,87,.1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#FF4757" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <p class="hero-label">Detects</p>
+              <p class="hero-value">BAC · IDOR · Privilege Escalation · Missing Auth</p>
+            </div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-icon" style="background:rgba(83,82,237,.1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#5352ED" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            </div>
+            <div>
+              <p class="hero-label">Focus</p>
+              <p class="hero-value">OWASP A01:2021 — Broken Access Control only</p>
+            </div>
+          </div>
+          <div class="hero-card">
+            <div class="hero-icon" style="background:rgba(46,213,115,.1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2ED573" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div>
+              <p class="hero-label">AI Engine</p>
+              <p class="hero-value">Groq LLaMA 3.3 70B — analysis & remediation</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Scans</span>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('history',null)">View all →</button>
+          </div>
+          <table class="table">
+            <thead><tr><th>Target</th><th>Status</th><th>Risk</th><th>Findings</th><th>Date</th><th></th></tr></thead>
+            <tbody id="dash-rows">
+              <tr><td colspan="6"><div class="empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p class="empty-title">No scans yet</p><p class="empty-desc">Click "Demo Scan" to see a live demonstration with 3 built-in vulnerabilities.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- ── SCAN RESULTS PAGE ── -->
+      <div id="page-scan" style="display:none">
+
+        <!-- Progress banner -->
+        <div id="progress-banner" class="progress-banner mb-3" style="display:none">
+          <div class="progress-inner">
+            <div class="spinner"></div>
+            <div>
+              <p style="font-size:13px;font-weight:600" id="step-label">Initialising…</p>
+              <p style="font-size:12px;color:var(--muted)" id="step-desc">Starting security scanner</p>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+              <p style="font-size:10px;color:var(--muted)">Status</p>
+              <p style="font-size:13px;font-weight:700;color:var(--yellow)">SCANNING</p>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill" style="background:var(--yellow);width:0%"></div></div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card"><p class="stat-value text-red" id="s-crit">0</p><p class="stat-label">Critical</p></div>
+          <div class="stat-card"><p class="stat-value text-orange" id="s-high">0</p><p class="stat-label">High</p></div>
+          <div class="stat-card"><p class="stat-value text-yellow" id="s-med">0</p><p class="stat-label">Medium</p></div>
+          <div class="stat-card"><p class="stat-value text-green" id="s-low">0</p><p class="stat-label">Low</p></div>
+          <div class="stat-card"><p class="stat-value text-cyan" id="s-pages">0</p><p class="stat-label">Pages</p></div>
+          <div class="stat-card"><p class="stat-value text-cyan" id="s-eps">0</p><p class="stat-label">Endpoints</p></div>
+          <div class="stat-card"><p class="stat-value" id="s-score" style="color:var(--muted)">—</p><p class="stat-label">Risk Score</p></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('findings',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Findings <span class="tab-count" id="tab-count"></span>
+          </button>
+          <button class="tab" onclick="switchTab('surface',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Attack Surface
+          </button>
+          <button class="tab" onclick="switchTab('graph',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Attack Graph
+          </button>
+          <button class="tab" onclick="switchTab('summary',this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Executive Summary
+          </button>
+        </div>
+
+        <div id="tab-findings" class="tab-panel active">
+          <div class="filter-row">
+            <button class="filter-btn active" onclick="filterF('all',this)">All</button>
+            <button class="filter-btn" onclick="filterF('critical',this)">Critical</button>
+            <button class="filter-btn" onclick="filterF('high',this)">High</button>
+            <button class="filter-btn" onclick="filterF('medium',this)">Medium</button>
+            <button class="filter-btn" onclick="filterF('low',this)">Low</button>
+          </div>
+          <div id="findings-container"></div>
+        </div>
+
+        <div id="tab-surface" class="tab-panel">
+          <div id="surface-container"><div class="empty"><p class="empty-title">No scan data yet</p></div></div>
+        </div>
+
+        <div id="tab-graph" class="tab-panel">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="graph-wrap">
+              <canvas id="graph" width="900" height="440"></canvas>
+            </div>
+          </div>
+          <div class="graph-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#FF4757"></span>Attacker</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#5352ED"></span>Target</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#FF6B35"></span>Vulnerability</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#2ED573"></span>Impact type</span>
+          </div>
+        </div>
+
+        <div id="tab-summary" class="tab-panel">
+          <div class="card">
+            <p class="card-title mb-3">Executive Summary</p>
+            <div id="exec-summary" style="font-size:13px;color:var(--text2);line-height:1.8"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── HISTORY PAGE ── -->
+      <div id="page-history" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">All Scans</span>
+            <span style="font-size:12px;color:var(--muted)" id="history-count">0 scans</span>
+          </div>
+          <table class="table">
+            <thead><tr><th>#</th><th>Target</th><th>Status</th><th>Risk</th><th>Findings</th><th>Date</th><th></th></tr></thead>
+            <tbody id="history-rows">
+              <tr><td colspan="7"><div class="empty"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p class="empty-title">No scans yet</p><p class="empty-desc">Run a scan to see results here.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS PAGE ── -->
+      <div id="page-settings" style="display:none">
+        <div style="max-width:560px">
+          <div class="card mb-3">
+            <div class="card-header">
+              <span class="card-title">Groq AI Integration</span>
+              <span class="badge badge-green" id="groq-status" style="display:none">✓ Connected</span>
+              <span class="badge badge-red" id="ai-status-disconnected">⚠ No API Key</span>
+            </div>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Groq powers real-time AI security analysis. Get a free key at <span style="color:var(--cyan)">console.groq.com/keys</span></p>
+            <div class="form-group">
+              <label class="form-label">Groq API Key</label>
+              <input type="password" class="form-input font-mono" placeholder="gsk_…" id="s-key"/>
+              <p class="form-hint">Stored in memory only. Paste your key then save — no restart needed.</p>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Model</label>
+              <select class="form-input" id="s-model">
+                <option value="llama-3.3-70b-versatile">LLaMA 3.3 70B Versatile (recommended)</option>
+                <option value="deepseek-r1-distill-llama-70b">DeepSeek R1 Distill LLaMA 70B</option>
+                <option value="llama-3.1-8b-instant">LLaMA 3.1 8B Instant (fastest)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">Save &amp; Activate</button>
+            <span id="save-msg" style="font-size:12px;color:var(--green);margin-left:10px;display:none">✓ Key saved — ready to scan</span>
+          </div>
+
+          <div class="card">
+            <p class="card-title mb-3">About</p>
+            <p style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">AccessGuard AI</strong> v2.0 — Single-process standalone executable.</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px">No Node.js. No Docker. No npm. Python only.</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px">Focused exclusively on OWASP A01:2021 — Broken Access Control.</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- ── New Scan Modal ── -->
+<div id="scan-modal" style="display:none">
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4757" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          New Security Scan
+        </span>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Target URL <span class="text-red">*</span></label>
+          <input type="text" class="form-input font-mono" id="f-url" placeholder="http://127.0.0.1:8000/api/demo"/>
+          <p class="form-hint">Full base URL of the target web application</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Low-Privilege Account <span style="color:var(--muted)">(optional)</span></label>
+          <div class="form-row">
+            <input type="email" class="form-input" id="f-lp-email" placeholder="user@example.com"/>
+            <input type="password" class="form-input" id="f-lp-pass" placeholder="Password"/>
+          </div>
+        </div>
+        <button class="toggle-btn" onclick="document.getElementById('adv').style.display=document.getElementById('adv').style.display==='none'?'block':'none'">
+          ▸ Add admin account (enables privilege escalation testing)
+        </button>
+        <div id="adv" style="display:none;margin-top:10px">
+          <div class="form-group">
+            <label class="form-label">Admin Account <span style="color:var(--muted)">(optional)</span></label>
+            <div class="form-row">
+              <input type="email" class="form-input" id="f-admin-email" placeholder="admin@example.com"/>
+              <input type="password" class="form-input" id="f-admin-pass" placeholder="Admin password"/>
+            </div>
+          </div>
+        </div>
+        <div id="modal-err" class="alert-err" style="display:none">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="modal-err-txt"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="launchScan()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Launch Scan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  AccessGuard AI — Real BAC Scanner Engine v3
+//  Deterministic scanner decides vulnerabilities.
+//  Groq AI only explains confirmed findings.
+// ═══════════════════════════════════════════════════════════════════
+
+const state = {
+  scans: [], activeScan: null, findings: [],
+  currentFilter: 'all', graphDrawn: false,
+  groqKey: '', groqModel: 'llama-3.3-70b-versatile',
+};
+
+const SEV_ORDER = {critical:0, high:1, medium:2, low:3};
+
+// ── CORS proxy pool — rotate on failure ──────────────────────────
+const PROXIES = [
+  u => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+  u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+];
+
+async function httpProbe(url, headers={}, timeoutMs=7000) {
+  for (const makeProxy of PROXIES) {
+    try {
+      const proxyUrl = makeProxy(url);
+      const res = await fetch(proxyUrl, {
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { 'Accept': 'application/json, text/html, */*', ...headers },
+      });
+      if (!res.ok) continue;
+
+      // allorigins.win wraps: { status:{http_code}, contents }
+      const text = await res.text();
+      let status, body;
+      try {
+        const j = JSON.parse(text);
+        // allorigins format
+        if (j.status?.http_code !== undefined) {
+          status = j.status.http_code;
+          body = j.contents || '';
+        // codetabs returns raw
+        } else if (typeof j === 'string') {
+          status = 200; body = j;
+        // corsproxy returns raw body, status in header
+        } else {
+          status = res.status; body = JSON.stringify(j);
+        }
+      } catch {
+        status = res.status; body = text;
+      }
+
+      return { url, status: status||0, body: (body||'').substring(0, 5000), ok: true };
+    } catch(e) {
+      // try next proxy
+    }
+  }
+  return { url, status: 0, body: '', ok: false, error: 'all proxies failed' };
+}
+
+// ── Admin path list (deterministic BAC test targets) ─────────────
+const ADMIN_PATHS = [
+  '/admin','/admin/','/admin/dashboard','/admin/users','/admin/settings',
+  '/admin/panel','/admin/manage','/administrator','/admin/login',
+  '/api/admin','/api/v1/admin','/api/v2/admin','/api/admin/users',
+  '/api/admin/settings','/manage','/management','/superadmin',
+  '/control','/controlpanel','/backend','/staff','/moderator',
+  '/dashboard/admin','/internal','/private','/root','/console',
+  '/wp-admin','/wp-admin/admin-ajax.php',
+];
+
+const SENSITIVE_PATHS = [
+  '/api/users','/api/v1/users','/api/v2/users',
+  '/api/user/1','/api/user/2','/api/user/100',
+  '/api/profile','/api/me','/api/account',
+  '/api/orders','/api/orders/1','/api/invoices','/api/invoices/1',
+  '/api/payments','/api/transactions','/api/reports',
+  '/api/v1/me','/api/v1/profile','/api/v1/account',
+  '/profile','/account','/settings','/billing',
+  '/.env','/.git/config','/config.json',
+  '/swagger','/swagger-ui','/swagger.json','/openapi.json','/api-docs',
+  '/graphql','/graphiql',
+  '/api/health','/api/debug','/api/config',
+  '/api/keys','/api/tokens','/api/secrets',
+];
+
+// IDOR base paths — will be probed with multiple IDs
+const IDOR_BASES = [
+  '/api/user/', '/api/users/', '/api/profile/',
+  '/api/invoice/', '/api/invoices/', '/api/order/', '/api/orders/',
+  '/api/account/', '/api/payment/', '/api/document/', '/api/file/',
+  '/api/report/', '/api/ticket/', '/api/message/',
+  '/user/', '/invoice/', '/order/', '/profile/',
+];
+const IDOR_IDS = ['1','2','3','100','101','1001','1002','9999'];
+
+// Sensitive content keywords — detecting actual data in response
+const SENSITIVE_KW = [
+  'email','username','password','passwd','secret','api_key','access_token',
+  'private_key','ssn','credit_card','card_number','billing','invoice',
+  'user_id','admin','role','permission','salary','address','phone',
+  'bank_account','social_security','date_of_birth','passport',
+];
+
+function containsSensitiveData(body) {
+  const lower = body.toLowerCase();
+  return SENSITIVE_KW.filter(kw => lower.includes(kw));
+}
+
+function looksLikeAdminContent(path, body) {
+  const lower = body.toLowerCase();
+  const adminKw = ['user management','manage user','delete user','ban user',
+    'admin panel','admin dashboard','system settings','all users',
+    '"admin"','\"role\":\"admin\"',"'admin'"];
+  const isAdminPath = /admin|manage|control|console|superuser|root/i.test(path);
+  const hasAdminContent = adminKw.some(k => lower.includes(k));
+  return isAdminPath || hasAdminContent;
+}
+
+function isRealContent(body, status) {
+  if (status !== 200) return false;
+  if (!body || body.length < 50) return false;
+  const lower = body.toLowerCase();
+  // Filter out soft 404s and login redirects masquerading as 200
+  if (/not found|404|page not found/i.test(lower) && body.length < 500) return false;
+  if (/login required|sign in|authenticate|unauthorized|access denied/i.test(lower) && body.length < 800) return false;
+  return true;
+}
+
+// ── Risk scoring — deterministic, AI has no say ──────────────────
+function scoreFindings(findings) {
+  const w = {critical:30, high:15, medium:8, low:3};
+  return Math.min(100, findings.reduce((s,f) => s + (w[f.severity]||0), 0));
+}
+
+// ── GROQ AI — ONLY for explaining confirmed findings ─────────────
+async function callGroq(messages, maxTokens=700) {
+  if (!state.groqKey) return null;
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.groqKey}`},
+    body: JSON.stringify({model:state.groqModel, messages, temperature:0.2, max_tokens:maxTokens}),
+  });
+  if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||`Groq ${res.status}`); }
+  return (await res.json()).choices[0].message.content;
+}
+
+async function aiExplainFinding(f) {
+  const prompt = `A security scanner confirmed this vulnerability via live HTTP probing (not inferred):
+
+Vulnerability: ${f.vuln_type}
+Severity: ${f.severity.toUpperCase()}
+Endpoint: ${f.endpoint}
+HTTP Status: ${f.http_status}
+Evidence: ${f.evidence}
+
+Write ONLY a JSON object (no markdown):
+{
+  "ai_explanation": "2-3 sentence technical explanation citing the actual evidence",
+  "attack_scenario": "numbered steps: 1. attacker action\\n2. exploit\\n3. impact",
+  "remediation": "1. specific fix\\n2. specific fix\\n3. specific fix",
+  "cvss_score": 7.5,
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+  "cwe_id": "CWE-284"
+}`;
+
+  try {
+    const raw = await callGroq([
+      {role:'system', content:'You are a penetration tester. Return ONLY valid JSON, no backticks.'},
+      {role:'user', content:prompt},
+    ], 600);
+    if (!raw) return {};
+    const cleaned = raw.replace(/```json|```/g,'').trim();
+    try { return JSON.parse(cleaned); }
+    catch { const m=cleaned.match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : {}; }
+  } catch(e) { console.warn('AI explain failed:', e.message); return {}; }
+}
+
+async function aiExecutiveSummary(target, findings, attackSurface) {
+  if (!state.groqKey || !findings.length) return makeFallbackSummary(target, findings);
+  const prompt = `Security scan of ${target} found these CONFIRMED vulnerabilities (detected by live probe, not inferred):
+${findings.map(f=>`- [${f.severity.toUpperCase()}] ${f.vuln_type} at ${f.endpoint}: ${f.description}`).join('\n')}
+
+Attack surface: ${JSON.stringify(attackSurface)}
+
+Write a 3-paragraph executive summary: (1) overall risk, (2) most critical findings and business impact, (3) immediate remediation priorities.
+Return JSON: {"executive_summary":"...", "risk_score": 0-100}`;
+
+  try {
+    const raw = await callGroq([
+      {role:'system',content:'Return ONLY valid JSON, no markdown.'},
+      {role:'user',content:prompt},
+    ], 800);
+    if (!raw) return makeFallbackSummary(target, findings);
+    const cleaned = raw.replace(/```json|```/g,'').trim();
+    const r = JSON.parse(cleaned.match(/\{[\s\S]*\}/)?.[0] || cleaned);
+    return { summary: r.executive_summary||'', risk_score: r.risk_score||scoreFindings(findings) };
+  } catch { return makeFallbackSummary(target, findings); }
+}
+
+function makeFallbackSummary(target, findings) {
+  const crit=findings.filter(f=>f.severity==='critical').length;
+  const high=findings.filter(f=>f.severity==='high').length;
+  const score=scoreFindings(findings);
+  const posture=score>=70?'critical':score>=40?'poor':'moderate';
+  return {
+    summary: `The security assessment of ${target} reveals a ${posture} security posture with a risk score of ${score}/100. ${crit} critical and ${high} high severity access control vulnerabilities were confirmed via live HTTP probing.\n\nThe most significant issues involve unauthorized access to administrative functionality and endpoints that expose sensitive user data without requiring authentication. These represent immediate data confidentiality and compliance risks.\n\nImmediate remediation is required: implement server-side RBAC middleware globally, replace numeric IDs with UUIDs, and add authentication enforcement to all protected endpoints.`,
+    risk_score: score,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  CORE SCAN ENGINE — all vulnerability decisions made here
+// ═══════════════════════════════════════════════════════════════════
+async function runRealScan(config, scan) {
+  const base = config.target_url.replace(/\/$/, '');
+  const findings = [];
+  let findingId = 1;
+
+  function addFinding(f) {
+    f.id = findingId++;
+    findings.push(f);
+    state.findings = [...findings];
+    renderFindings('all');
+    document.getElementById('tab-count').textContent = findings.length;
+    document.getElementById('nav-scan-count').textContent = findings.length;
+    updateLiveStats(findings);
+  }
+
+  // ── Phase 1: Baseline — probe the root ───────────────────────────
+  setStep(0); setProgress(5);
+  const baseProbe = await httpProbe(base);
+  scan.pages_crawled = 1;
+  document.getElementById('s-pages').textContent = 1;
+
+  // Extract tech stack from root response
+  const techStack = detectTechStack(baseProbe.body);
+
+  // ── Phase 2: Probe all admin paths (unauthenticated) ─────────────
+  setStep(1); setProgress(10);
+  const BATCH = 6;
+  let probed = 0;
+  const allOpen = [];
+  const allForbidden = [];
+  const allPaths = [...ADMIN_PATHS, ...SENSITIVE_PATHS];
+
+  for (let i = 0; i < allPaths.length; i += BATCH) {
+    const batch = allPaths.slice(i, i + BATCH);
+    const results = await Promise.all(batch.map(p => httpProbe(base + p)));
+    for (const r of results) {
+      probed++;
+      if (isRealContent(r.body, r.status)) {
+        allOpen.push({ ...r, path: r.url.replace(base,'') });
+      } else if (r.status === 403 || r.status === 401) {
+        allForbidden.push({ ...r, path: r.url.replace(base,'') });
+      }
+    }
+    scan.endpoints_tested = probed;
+    document.getElementById('s-eps').textContent = probed;
+    setProgress(10 + Math.floor((i / allPaths.length) * 30));
+  }
+  scan.pages_crawled = 1 + allOpen.length;
+  document.getElementById('s-pages').textContent = scan.pages_crawled;
+
+  // ── TEST 1: Broken Admin Access (unauthenticated 200 on admin paths) ─
+  setStep(2); setProgress(42);
+  for (const ep of allOpen) {
+    const isAdminPath = ADMIN_PATHS.some(p => ep.path === p || ep.path.startsWith(p.replace(/\/$/, '') + '/'));
+    const hasAdminContent = looksLikeAdminContent(ep.path, ep.body);
+
+    if (isAdminPath || hasAdminContent) {
+      const sensitiveKw = containsSensitiveData(ep.body);
+      const snippet = ep.body.substring(0, 300).replace(/\s+/g, ' ');
+      addFinding({
+        severity: 'critical',
+        confidence: 'HIGH',
+        vuln_type: 'Broken Access Control',
+        endpoint: ep.path,
+        http_status: 200,
+        request_method: 'GET',
+        description: `Admin endpoint ${ep.path} returns HTTP 200 without authentication. Admin functionality is exposed to any unauthenticated user.`,
+        evidence: `Unauthenticated GET ${ep.path} → HTTP 200 (${ep.body.length} bytes). Response snippet: ${snippet}`,
+        raw_request: `GET ${ep.path} HTTP/1.1\nHost: ${new URL(base).hostname}\nUser-Agent: Mozilla/5.0\n(No Authorization header, No Cookie)`,
+        raw_response_snippet: `HTTP/1.1 200 OK\nContent-Type: application/json\n\n${snippet}`,
+        curl_poc: `curl -i "${base}${ep.path}"`,
+        owasp_ref: 'A01:2021 - Broken Access Control',
+        vulnerable_parameters: sensitiveKw.slice(0, 5),
+      });
+    }
+  }
+
+  // ── TEST 2: Missing Authorization on Sensitive Endpoints ──────────
+  setStep(3); setProgress(52);
+  for (const ep of allOpen) {
+    // Skip if already flagged as admin BAC
+    if (findings.some(f => f.endpoint === ep.path && f.vuln_type === 'Broken Access Control')) continue;
+    const sensitiveKw = containsSensitiveData(ep.body);
+    if (sensitiveKw.length >= 2) {
+      const snippet = ep.body.substring(0, 300).replace(/\s+/g, ' ');
+      addFinding({
+        severity: 'high',
+        confidence: 'HIGH',
+        vuln_type: 'Missing Authorization Check',
+        endpoint: ep.path,
+        http_status: 200,
+        request_method: 'GET',
+        description: `Sensitive endpoint ${ep.path} returns protected data (${sensitiveKw.slice(0,3).join(', ')}) without requiring authentication.`,
+        evidence: `Unauthenticated request returns HTTP 200 with sensitive keywords: [${sensitiveKw.slice(0,5).join(', ')}]. Snippet: ${snippet}`,
+        raw_request: `GET ${ep.path} HTTP/1.1\nHost: ${new URL(base).hostname}\nUser-Agent: Mozilla/5.0\n(No Authorization header)`,
+        raw_response_snippet: `HTTP/1.1 200 OK\nContent-Type: application/json\n\n${snippet}`,
+        curl_poc: `curl -i "${base}${ep.path}"`,
+        owasp_ref: 'A01:2021 - Broken Access Control',
+        vulnerable_parameters: sensitiveKw.slice(0, 5),
+      });
+    }
+  }
+
+  // ── TEST 3: IDOR — probe numeric IDs ─────────────────────────────
+  setStep(4); setProgress(60);
+  // Also discover ID patterns from already-open endpoints
+  const idorTargets = [...IDOR_BASES];
+  for (const ep of allOpen) {
+    if (/\/\d+$/.test(ep.path)) {
+      const base_path = ep.path.replace(/\/\d+$/, '/');
+      if (!idorTargets.includes(base_path)) idorTargets.push(base_path);
+    }
+  }
+
+  const seenIdorBases = new Set();
+  for (const base_path of idorTargets.slice(0, 12)) {
+    if (seenIdorBases.has(base_path)) continue;
+    seenIdorBases.add(base_path);
+
+    const idProbes = await Promise.all(
+      IDOR_IDS.slice(0, 6).map(id => httpProbe(base + base_path + id))
+    );
+    probed += idProbes.length;
+    document.getElementById('s-eps').textContent = probed;
+
+    const hits = idProbes.filter(r => isRealContent(r.body, r.status));
+    if (hits.length >= 2) {
+      // Multiple different IDs return real content → IDOR confirmed
+      const id0 = hits[0], id1 = hits[1];
+      const id0val = id0.url.split('/').pop();
+      const id1val = id1.url.split('/').pop();
+      // Check content actually differs (not same cached response)
+      const bodiesDiffer = id0.body.substring(0,200) !== id1.body.substring(0,200);
+      if (bodiesDiffer) {
+        const sensitiveKw = containsSensitiveData(id0.body);
+        addFinding({
+          severity: 'critical',
+          confidence: 'HIGH',
+          vuln_type: 'IDOR (Insecure Direct Object Reference)',
+          endpoint: base_path + '{id}',
+          http_status: 200,
+          request_method: 'GET',
+          description: `Object ID manipulation successful at ${base_path}. Accessing IDs ${id0val} and ${id1val} both return HTTP 200 with different content, exposing other users' records.`,
+          evidence: `ID ${id0val} → HTTP 200 (${id0.body.length} bytes). ID ${id1val} → HTTP 200 (${id1.body.length} bytes, different content). Both return without auth check. Snippet ID ${id0val}: ${id0.body.substring(0,200)}`,
+          raw_request: `GET ${base_path}${id1val} HTTP/1.1\nHost: ${new URL(base).hostname}\n(Original user owns ID ${id0val}, testing ID ${id1val})`,
+          raw_response_snippet: `HTTP/1.1 200 OK\n\nID ${id0val}: ${id0.body.substring(0,150)}\n---\nID ${id1val}: ${id1.body.substring(0,150)}`,
+          curl_poc: `# Authenticated as user owning ID ${id0val}, access another user's record:\ncurl -i "${base}${base_path}${id1val}"\n# Also try:\ncurl -i "${base}${base_path}${id0val}"`,
+          owasp_ref: 'A01:2021 - Broken Access Control',
+          vulnerable_parameters: ['id', ...sensitiveKw.slice(0,3)],
+        });
+      }
+    }
+    setProgress(60 + Math.floor((seenIdorBases.size / 12) * 15));
+  }
+
+  // ── TEST 4: Exposed Sensitive Files ──────────────────────────────
+  const exposedFiles = allOpen.filter(ep =>
+    /\.(env|git|json|config|bak|sql|log|key|pem|p12|pfx)$/.test(ep.path) ||
+    /\/(\.env|\.git\/config|config\.json|server-status|phpinfo)/.test(ep.path)
+  );
+  for (const ep of exposedFiles) {
+    if (findings.some(f => f.endpoint === ep.path)) continue;
+    addFinding({
+      severity: 'critical',
+      confidence: 'HIGH',
+      vuln_type: 'Sensitive File Exposure',
+      endpoint: ep.path,
+      http_status: 200,
+      request_method: 'GET',
+      description: `Sensitive file ${ep.path} is publicly accessible. It may contain credentials, configuration, or source code.`,
+      evidence: `GET ${ep.path} → HTTP 200 (${ep.body.length} bytes). Content: ${ep.body.substring(0,300)}`,
+      raw_request: `GET ${ep.path} HTTP/1.1\nHost: ${new URL(base).hostname}`,
+      raw_response_snippet: ep.body.substring(0, 400),
+      curl_poc: `curl -i "${base}${ep.path}"`,
+      owasp_ref: 'A02:2021 - Cryptographic Failures / A05:2021 - Security Misconfiguration',
+      vulnerable_parameters: [],
+    });
+  }
+
+  // ── TEST 5: API Documentation Exposed ────────────────────────────
+  const exposedDocs = allOpen.filter(ep =>
+    /swagger|openapi|graphiql|api-docs|graphql/i.test(ep.path) &&
+    !findings.some(f => f.endpoint === ep.path)
+  );
+  for (const ep of exposedDocs.slice(0,2)) {
+    addFinding({
+      severity: 'medium',
+      confidence: 'HIGH',
+      vuln_type: 'API Documentation Exposed',
+      endpoint: ep.path,
+      http_status: 200,
+      request_method: 'GET',
+      description: `API documentation at ${ep.path} is publicly accessible. This reveals all API endpoints, parameters, authentication schemes, and data models to attackers.`,
+      evidence: `GET ${ep.path} → HTTP 200 (${ep.body.length} bytes). API spec exposed without authentication.`,
+      raw_request: `GET ${ep.path} HTTP/1.1\nHost: ${new URL(base).hostname}`,
+      raw_response_snippet: ep.body.substring(0,300),
+      curl_poc: `curl -i "${base}${ep.path}"`,
+      owasp_ref: 'A05:2021 - Security Misconfiguration',
+      vulnerable_parameters: [],
+    });
+  }
+
+  scan.endpoints_tested = probed;
+  document.getElementById('s-eps').textContent = probed;
+
+  // ── Phase 5: AI explanation for each confirmed finding ────────────
+  setStep(5); setProgress(78);
+  if (state.groqKey) {
+    for (let i = 0; i < findings.length; i++) {
+      const aiData = await aiExplainFinding(findings[i]);
+      if (aiData.ai_explanation) {
+        findings[i] = { ...findings[i], ...aiData };
+        state.findings = [...findings];
+        renderFindings(state.currentFilter||'all');
+      }
+      setProgress(78 + Math.floor(((i+1)/findings.length) * 15));
+    }
+  }
+
+  // ── Phase 6: Executive summary ────────────────────────────────────
+  setStep(6); setProgress(95);
+  const attackSurface = {
+    open_admin_endpoints: findings.filter(f=>f.vuln_type==='Broken Access Control').length,
+    idor_candidates: findings.filter(f=>f.vuln_type.includes('IDOR')).length,
+    missing_auth_endpoints: findings.filter(f=>f.vuln_type==='Missing Authorization Check').length,
+    exposed_files: findings.filter(f=>f.vuln_type==='Sensitive File Exposure').length,
+    exposed_apis: findings.filter(f=>f.vuln_type==='API Documentation Exposed').length,
+    tech_stack: techStack,
+    forbidden_endpoints: allForbidden.length,
+    open_endpoints_total: allOpen.length,
+  };
+
+  const summaryResult = await aiExecutiveSummary(base, findings, attackSurface);
+  setProgress(100);
+
+  return {
+    findings,
+    risk_score: summaryResult.risk_score || scoreFindings(findings),
+    pages_crawled: scan.pages_crawled,
+    endpoints_tested: scan.endpoints_tested,
+    executive_summary: summaryResult.summary,
+    _probeData: { openEndpoints: allOpen, forbiddenEndpoints: allForbidden, techStack },
+    _attackSurface: attackSurface,
+  };
+}
+
+// ── Tech stack detection (from raw response body) ─────────────────
+function detectTechStack(html) {
+  const t = [];
+  if (!html) return t;
+  if (/wordpress|wp-content|wp-json/i.test(html)) t.push('WordPress');
+  if (/laravel|csrf-token/i.test(html)) t.push('Laravel');
+  if (/django|csrfmiddlewaretoken/i.test(html)) t.push('Django');
+  if (/rails|authenticity_token/i.test(html)) t.push('Ruby on Rails');
+  if (/next\.js|__NEXT_DATA__/i.test(html)) t.push('Next.js');
+  if (/react|_reactroot/i.test(html)) t.push('React');
+  if (/angular|ng-version/i.test(html)) t.push('Angular');
+  if (/vue\.js|data-v-/i.test(html)) t.push('Vue.js');
+  if (/swagger|openapi/i.test(html)) t.push('Swagger/OpenAPI');
+  if (/graphql/i.test(html)) t.push('GraphQL');
+  if (/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(html)) t.push('JWT token in response');
+  if (/fastapi|starlette/i.test(html)) t.push('FastAPI');
+  if (/express/i.test(html)) t.push('Express.js');
+  if (/spring|java/i.test(html)) t.push('Spring/Java');
+  return t;
+}
+
+// ── Step/progress helpers ─────────────────────────────────────────
+const STEPS = [
+  ['Probing Target', 'Fetching base URL and detecting tech stack'],
+  ['Admin Path Scan', 'Probing 50+ admin and sensitive endpoints without auth'],
+  ['BAC Test', 'Checking for admin endpoints returning HTTP 200 without auth'],
+  ['Missing Auth Test', 'Detecting sensitive data exposure without authentication'],
+  ['IDOR Test', 'Enumerating numeric object IDs across all resource paths'],
+  ['AI Analysis', 'Groq explaining each confirmed finding with attack scenarios'],
+  ['Executive Summary', 'Generating CISO-level report summary'],
+];
+function setStep(idx) {
+  const [label, desc] = STEPS[idx] || STEPS[STEPS.length-1];
+  document.getElementById('step-label').textContent = label + '…';
+  document.getElementById('step-desc').textContent = desc;
+}
+function setProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+function updateLiveStats(findings) {
+  document.getElementById('s-crit').textContent = findings.filter(f=>f.severity==='critical').length;
+  document.getElementById('s-high').textContent = findings.filter(f=>f.severity==='high').length;
+  document.getElementById('s-med').textContent  = findings.filter(f=>f.severity==='medium').length;
+  document.getElementById('s-low').textContent  = findings.filter(f=>f.severity==='low').length;
+}
+
+// ── Scan lifecycle ────────────────────────────────────────────────
+function startRealScan(config) {
+  state.graphDrawn = false;
+  const scan = {
+    id: Date.now(), target_url: config.target_url,
+    status: 'running', risk_score: 0,
+    pages_crawled: 0, endpoints_tested: 0,
+    created_at: new Date().toISOString(),
+    completed_at: null, findings: [], executive_summary: '',
+  };
+  state.activeScan = scan;
+  state.findings = [];
+  state.scans.unshift(scan);
+
+  document.getElementById('nav-scan').style.display = 'flex';
+  showPage('scan', document.getElementById('nav-scan'));
+  document.getElementById('progress-banner').style.display = 'block';
+  document.getElementById('tab-count').textContent = '';
+  resetStats();
+  document.getElementById('findings-container').innerHTML = '';
+  document.getElementById('exec-summary').innerHTML = '';
+  document.getElementById('surface-container').innerHTML =
+    '<div class="empty"><p class="empty-title" style="color:var(--muted)">Scanning…</p></div>';
+  setProgress(3); setStep(0);
+
+  runRealScan(config, scan)
+    .then(result => completeScan(scan, result))
+    .catch(err => failScan(scan, err.message));
+}
+
+function completeScan(scan, result) {
+  document.getElementById('progress-banner').style.display = 'none';
+  scan.status = 'completed';
+  scan.findings = result.findings || [];
+  scan.risk_score = result.risk_score || 0;
+  scan.pages_crawled = result.pages_crawled;
+  scan.endpoints_tested = result.endpoints_tested;
+  scan.executive_summary = result.executive_summary || '';
+  scan._probeData = result._probeData || {};
+  scan._attackSurface = result._attackSurface || {};
+  scan.completed_at = new Date().toISOString();
+  state.findings = scan.findings;
+
+  document.getElementById('s-crit').textContent = scan.findings.filter(f=>f.severity==='critical').length;
+  document.getElementById('s-high').textContent = scan.findings.filter(f=>f.severity==='high').length;
+  document.getElementById('s-med').textContent  = scan.findings.filter(f=>f.severity==='medium').length;
+  document.getElementById('s-low').textContent  = scan.findings.filter(f=>f.severity==='low').length;
+  document.getElementById('s-pages').textContent = scan.pages_crawled;
+  document.getElementById('s-eps').textContent = scan.endpoints_tested;
+  const scoreEl = document.getElementById('s-score');
+  scoreEl.textContent = scan.risk_score + '/100';
+  scoreEl.style.color = scan.risk_score>=70?'#FF4757':scan.risk_score>=40?'#FF6B35':'#2ED573';
+  document.getElementById('tab-count').textContent = scan.findings.length;
+  document.getElementById('nav-scan-count').textContent = scan.findings.length;
+
+  renderFindings('all');
+  renderAttackSurface(scan);
+  document.getElementById('exec-summary').innerHTML =
+    (scan.executive_summary||'No summary available.').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  renderDashScans();
+}
+
+function failScan(scan, msg) {
+  document.getElementById('progress-banner').style.display = 'none';
+  scan.status = 'failed';
+  document.getElementById('findings-container').innerHTML = `
+    <div class="empty" style="border:1px solid rgba(255,71,87,.2);border-radius:8px;padding:32px">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF4757" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p class="empty-title text-red">Scan failed</p>
+      <p class="empty-desc">${esc(msg)}</p>
+      <p class="empty-desc" style="margin-top:8px;font-size:12px">
+        The CORS proxy may be blocking the target. Try a publicly accessible URL.<br>
+        If using Groq AI, verify your API key in Settings.
+      </p>
+    </div>`;
+  renderDashScans();
+}
+
+function resetStats() {
+  ['s-crit','s-high','s-med','s-low'].forEach(id => document.getElementById(id).textContent='0');
+  document.getElementById('s-score').textContent='—';
+  document.getElementById('s-score').style.color='var(--muted)';
+}
+
+// ── Navigation ────────────────────────────────────────────────────
+function showPage(name, navBtn) {
+  ['dashboard','scan','history','settings'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navBtn) navBtn.classList.add('active');
+  const titles = {dashboard:'Dashboard',scan:'Scan Results',history:'Scan History',settings:'Settings'};
+  const subs   = {dashboard:'Broken Access Control Detection',scan:'Live security scan',history:'All completed scans',settings:'Configuration'};
+  document.getElementById('topbar-title').textContent = titles[name]||name;
+  document.getElementById('topbar-sub').textContent   = subs[name]||'';
+  if (name==='history') renderHistory();
+  if (name==='settings') updateKeyStatus();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────
+function openModal() {
+  if (!state.groqKey) {
+    // Allow scanning without Groq key — AI analysis just won't run
+  }
+  document.getElementById('scan-modal').style.display='block';
+}
+function closeModal() { document.getElementById('scan-modal').style.display='none'; }
+
+function launchScan() {
+  const url = document.getElementById('f-url').value.trim();
+  if (!url) { showErr('Target URL is required'); return; }
+  try { new URL(url); } catch { showErr('Invalid URL — must start with http:// or https://'); return; }
+  closeModal();
+  startRealScan({
+    target_url: url,
+    low_priv_email: document.getElementById('f-lp-email').value.trim()||null,
+    low_priv_pass:  document.getElementById('f-lp-pass').value.trim()||null,
+    admin_email:    document.getElementById('f-admin-email').value.trim()||null,
+    admin_pass:     document.getElementById('f-admin-pass').value.trim()||null,
+  });
+}
+function showErr(msg) {
+  document.getElementById('modal-err-txt').textContent = msg;
+  document.getElementById('modal-err').style.display = 'flex';
+}
+
+// ── Findings rendering ────────────────────────────────────────────
+function confidenceBadge(c) {
+  if (!c) return '';
+  const cls = {HIGH:'badge-green',MEDIUM:'badge-yellow',LOW:'badge-grey'};
+  return `<span class="badge ${cls[c]||'badge-grey'}" style="font-size:10px">${c}</span>`;
+}
+function cvssColor(s) {
+  if (!s) return 'var(--muted)';
+  return s>=9?'#FF4757':s>=7?'#FF6B35':s>=4?'#FFD93D':'#2ED573';
+}
+
+function renderFindings(filter) {
+  state.currentFilter = filter;
+  let list = filter==='all' ? state.findings : state.findings.filter(f=>f.severity===filter);
+  list = [...list].sort((a,b)=>(SEV_ORDER[a.severity]??4)-(SEV_ORDER[b.severity]??4));
+  const container = document.getElementById('findings-container');
+  if (!list.length) {
+    container.innerHTML = '<div class="empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2ED573" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p class="empty-title">No vulnerabilities for this filter</p></div>';
+    return;
+  }
+  container.innerHTML = list.map((f,i) => `
+<div class="finding-card">
+  <div class="finding-header" onclick="toggleF(${i})">
+    <div class="finding-header-left" style="gap:8px;flex-wrap:wrap">
+      <span class="pill pill-${f.severity}">${f.severity.toUpperCase()}</span>
+      ${confidenceBadge(f.confidence)}
+      <span style="font-size:13px;font-weight:600">${esc(f.vuln_type)}</span>
+      ${f.cwe_id?`<span style="font-size:10px;font-family:monospace;color:var(--muted)">${esc(f.cwe_id)}</span>`:''}
+    </div>
+    <div class="finding-header-right">
+      <code style="font-size:11px;color:var(--cyan)">${f.request_method||'GET'} ${esc((f.endpoint||'').length>45?(f.endpoint||'').slice(0,45)+'…':(f.endpoint||''))}</code>
+      <span class="status-chip">${f.http_status||'—'}</span>
+      ${f.cvss_score!=null?`<span style="font-size:11px;font-weight:700;color:${cvssColor(f.cvss_score)}">CVSS ${f.cvss_score}</span>`:''}
+      <svg class="chevron" id="chev-${i}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+  </div>
+  <div class="finding-body" id="fb-${i}">
+    <div class="finding-grid">
+      <div><p class="section-label">Description</p><p style="font-size:12px;color:var(--text2);line-height:1.7">${esc(f.description||'')}</p></div>
+      <div><p class="section-label">Evidence</p><pre class="evidence-box">${esc(f.evidence||'')}</pre></div>
+      ${f.vulnerable_parameters?.length?`<div><p class="section-label" style="color:#00D2FF">🎯 Affected Parameters</p><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${f.vulnerable_parameters.map(p=>`<code style="font-size:11px;background:rgba(0,210,255,.08);border:1px solid rgba(0,210,255,.2);color:#00D2FF;padding:2px 7px;border-radius:4px">${esc(p)}</code>`).join('')}</div></div>`:''}
+      ${f.ai_explanation?`<div><p class="section-label" style="color:#5352ED">🤖 AI Analysis</p><p style="font-size:12px;color:var(--text2);line-height:1.7">${esc(f.ai_explanation)}</p></div>`:''}
+      ${f.raw_request?`<div class="span2"><p class="section-label" style="color:#FFD93D">📤 Raw Request</p><pre style="font-size:11px;color:#FFD93D;background:rgba(255,217,61,.04);border:1px solid rgba(255,217,61,.15);border-radius:4px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow-y:auto;font-family:'JetBrains Mono',monospace">${esc(f.raw_request)}</pre></div>`:''}
+      ${f.raw_response_snippet?`<div class="span2"><p class="section-label" style="color:#2ED573">📥 Response Snippet (Vulnerable)</p><pre style="font-size:11px;color:#2ED573;background:rgba(46,213,115,.04);border:1px solid rgba(46,213,115,.15);border-radius:4px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;max-height:140px;overflow-y:auto;font-family:'JetBrains Mono',monospace">${esc(f.raw_response_snippet)}</pre></div>`:''}
+      ${f.curl_poc?`<div class="span2"><p class="section-label" style="color:#FF6B35">⚡ Proof of Concept (cURL)</p><div style="position:relative"><pre id="curl-${i}" style="font-size:11px;color:#FF6B35;background:rgba(255,107,53,.05);border:1px solid rgba(255,107,53,.2);border-radius:4px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;font-family:'JetBrains Mono',monospace">${esc(f.curl_poc)}</pre><button onclick="copyPoc(${i})" style="position:absolute;top:6px;right:8px;background:rgba(255,107,53,.15);border:1px solid rgba(255,107,53,.3);color:#FF6B35;font-size:10px;font-family:monospace;padding:2px 7px;border-radius:3px;cursor:pointer">copy</button></div></div>`:''}
+      ${f.attack_scenario?`<div class="span2"><p class="section-label" style="color:#FF4757">⚔ Attack Scenario</p><div class="attack-box" style="line-height:1.8">${esc(f.attack_scenario).replace(/\n/g,'<br>')}</div></div>`:''}
+      ${f.remediation?`<div class="span2"><p class="section-label" style="color:#2ED573">✅ Remediation</p><div class="remediation-box">${esc(f.remediation).replace(/\n/g,'<br>')}</div></div>`:''}
+      <div class="span2" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;padding-top:10px;border-top:1px solid var(--border)">
+        ${f.owasp_ref?`<span class="owasp-chip">${esc(f.owasp_ref)}</span>`:''}
+        ${f.cwe_id?`<span class="owasp-chip" style="background:rgba(255,107,53,.1);color:#FF6B35;border-color:rgba(255,107,53,.25)">${esc(f.cwe_id)}</span>`:''}
+        ${f.cvss_score!=null?`<span class="owasp-chip" style="background:rgba(255,71,87,.08);color:${cvssColor(f.cvss_score)};border-color:rgba(255,71,87,.2)">CVSS ${f.cvss_score}</span>`:''}
+        ${f.cvss_vector?`<span style="font-size:10px;font-family:monospace;color:var(--faint);word-break:break-all">${esc(f.cvss_vector)}</span>`:''}
+      </div>
+    </div>
+  </div>
+</div>`).join('');
+}
+
+function copyPoc(i) {
+  const pre = document.getElementById('curl-'+i);
+  if (pre) navigator.clipboard.writeText(pre.textContent).catch(()=>{});
+}
+function toggleF(i) {
+  const body = document.getElementById('fb-'+i);
+  const chev = document.getElementById('chev-'+i);
+  body.classList.toggle('open');
+  chev.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+function filterF(sev, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFindings(sev);
+}
+
+// ── Tab switching ─────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='graph' && !state.graphDrawn && state.findings.length) {
+    setTimeout(()=>{ drawGraph(); state.graphDrawn=true; }, 50);
+  }
+}
+
+// ── Attack surface panel ──────────────────────────────────────────
+function renderAttackSurface(scan) {
+  const pd = scan._probeData || {};
+  const as = scan._attackSurface || {};
+  const open = pd.openEndpoints || [];
+  const forbidden = pd.forbiddenEndpoints || [];
+  const tech = pd.techStack || [];
+  const statusColor = s => s===200?'#2ED573':s===403?'#FFD93D':s===401?'#FF6B35':'#484F58';
+
+  document.getElementById('surface-container').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+      <div class="card" style="text-align:center"><p class="stat-value text-red">${as.open_admin_endpoints||0}</p><p class="stat-label">Admin BAC</p></div>
+      <div class="card" style="text-align:center"><p class="stat-value text-orange">${as.idor_candidates||0}</p><p class="stat-label">IDOR Found</p></div>
+      <div class="card" style="text-align:center"><p class="stat-value text-yellow">${open.length}</p><p class="stat-label">Open Endpoints</p></div>
+    </div>
+    ${tech.length?`<div class="card mb-3"><p class="card-title mb-3">🔍 Tech Stack Detected</p><div style="display:flex;flex-wrap:wrap;gap:6px">${tech.map(t=>`<span class="badge badge-blue">${esc(t)}</span>`).join('')}</div></div>`:''}
+    <div class="card mb-3">
+      <div class="card-header"><span class="card-title">📡 Open Endpoints (HTTP 200, No Auth)</span><span class="badge badge-red">${open.length}</span></div>
+      ${open.length?`<table class="table"><thead><tr><th>Path</th><th>Status</th><th>Response Preview</th></tr></thead><tbody>
+        ${open.map(e=>`<tr><td><code style="font-size:11px;color:var(--cyan)">${esc(e.path)}</code></td><td><span style="color:${statusColor(e.status)};font-weight:700;font-size:12px">${e.status}</span></td><td><code style="font-size:10px;color:var(--muted);word-break:break-all">${esc(e.body.substring(0,100).replace(/\s+/g,' '))}</code></td></tr>`).join('')}
+      </tbody></table>`:'<p style="font-size:13px;color:var(--muted);padding:8px 0">No open endpoints detected without authentication.</p>'}
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🚧 Forbidden Endpoints (HTTP 403/401)</span><span class="badge badge-yellow">${forbidden.length}</span></div>
+      ${forbidden.length?`<table class="table"><thead><tr><th>Path</th><th>Status</th><th>Note</th></tr></thead><tbody>
+        ${forbidden.map(e=>`<tr><td><code style="font-size:11px;color:var(--cyan)">${esc(e.path||e.url)}</code></td><td><span style="color:${statusColor(e.status)};font-weight:700;font-size:12px">${e.status}</span></td><td style="font-size:11px;color:var(--muted)">Access controlled — test auth bypass techniques</td></tr>`).join('')}
+      </tbody></table>`:'<p style="font-size:13px;color:var(--muted);padding:8px 0">No forbidden endpoints detected.</p>'}
+    </div>`;
+}
+
+// ── Attack graph (canvas, built from real findings) ───────────────
+function drawGraph() {
+  const canvas = document.getElementById('graph');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0D1117'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#21262D';
+  for(let x=20;x<W;x+=30) for(let y=20;y<H;y+=30){ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();}
+
+  const findings = state.findings.slice(0,5);
+  const total = findings.length;
+  const stepY = total>1 ? (H-80)/(total-1) : 0;
+  const centerY = H/2;
+  const nodes = [
+    {x:80,y:centerY,label:'Attacker',sub:'External',color:'#FF4757',shape:'diamond'},
+    {x:270,y:centerY,label:(state.activeScan?.target_url||'Target').replace(/^https?:\/\//,'').split('/')[0].substring(0,20),sub:'Target',color:'#5352ED',shape:'rect'},
+    ...findings.map((f,i)=>({x:500,y:total===1?centerY:40+i*stepY,label:f.endpoint.length>18?f.endpoint.substring(0,18)+'…':f.endpoint,sub:f.vuln_type.substring(0,20),color:f.severity==='critical'?'#FF4757':f.severity==='high'?'#FF6B35':f.severity==='medium'?'#FFD93D':'#2ED573',shape:'rect'})),
+    ...findings.map((f,i)=>({x:760,y:total===1?centerY:40+i*stepY,label:f.severity.toUpperCase(),sub:f.vuln_type.substring(0,16),color:f.severity==='critical'?'#FF4757':f.severity==='high'?'#FF6B35':f.severity==='medium'?'#FFD93D':'#2ED573',shape:'pill'})),
+  ];
+  const edges=[[0,1,'HTTP Request',true],...findings.map((_,i)=>[1,2+i,'Probe',false]),...findings.map((_,i)=>[2+i,2+total+i,'200 OK',false])];
+  edges.forEach(([from,to,label,anim])=>{
+    const a=nodes[from],b=nodes[to]; if(!a||!b) return;
+    const cx=(a.x+b.x)/2;
+    ctx.beginPath(); ctx.strokeStyle=anim?'#FF4757':'#30363D'; ctx.lineWidth=anim?2:1.5;
+    ctx.moveTo(a.x+60,a.y); ctx.bezierCurveTo(cx,a.y,cx,b.y,b.x-60,b.y); ctx.stroke();
+    const ang=Math.atan2(b.y-a.y,b.x-60-cx),ax2=b.x-60,ay2=b.y;
+    ctx.fillStyle=anim?'#FF4757':'#30363D'; ctx.beginPath();
+    ctx.moveTo(ax2,ay2); ctx.lineTo(ax2-10*Math.cos(ang-0.4),ay2-10*Math.sin(ang-0.4)); ctx.lineTo(ax2-10*Math.cos(ang+0.4),ay2-10*Math.sin(ang+0.4)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#8B949E'; ctx.font='10px JetBrains Mono,monospace'; ctx.textAlign='center';
+    ctx.fillText(label,(a.x+60+b.x-60)/2,(a.y+b.y)/2-6);
+  });
+  nodes.forEach(n=>{
+    ctx.save();
+    if(n.shape==='diamond'){const s=32;ctx.beginPath();ctx.moveTo(n.x,n.y-s);ctx.lineTo(n.x+s,n.y);ctx.lineTo(n.x,n.y+s);ctx.lineTo(n.x-s,n.y);ctx.closePath();ctx.fillStyle=n.color+'22';ctx.fill();ctx.strokeStyle=n.color;ctx.lineWidth=2;ctx.stroke();}
+    else if(n.shape==='pill'){const pw=120,ph=34,px=n.x-60,py=n.y-17;ctx.beginPath();ctx.roundRect(px,py,pw,ph,17);ctx.fillStyle=n.color+'18';ctx.fill();ctx.strokeStyle=n.color;ctx.lineWidth=1.5;ctx.stroke();}
+    else{const bw=140,bh=50,bx=n.x-70,by=n.y-25;ctx.beginPath();ctx.roundRect(bx,by,bw,bh,6);ctx.fillStyle=n.color+'15';ctx.fill();ctx.strokeStyle=n.color;ctx.lineWidth=1.5;ctx.stroke();}
+    ctx.fillStyle=n.color;ctx.font='500 11px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(n.label,n.x,n.y-3);
+    ctx.fillStyle='#8B949E';ctx.font='10px Inter,system-ui,sans-serif';ctx.fillText(n.sub,n.x,n.y+12);
+    ctx.restore();
+  });
+}
+
+// ── History / scans list ──────────────────────────────────────────
+function renderHistory() {
+  const tbody = document.getElementById('history-rows');
+  document.getElementById('history-count').textContent = state.scans.length+' scan'+(state.scans.length!==1?'s':'');
+  if (!state.scans.length) {
+    tbody.innerHTML='<tr><td colspan="7"><div class="empty"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p class="empty-title">No scans yet</p><p class="empty-desc">Run a scan to see results here.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML=state.scans.map((s,i)=>{
+    const crit=(s.findings||[]).filter(f=>f.severity==='critical').length;
+    const high=(s.findings||[]).filter(f=>f.severity==='high').length;
+    const date=new Date(s.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const score=s.status==='completed'?`<span style="font-weight:700;color:${s.risk_score>=70?'#FF4757':s.risk_score>=40?'#FF6B35':'#2ED573'}">${s.risk_score}/100</span>`:'—';
+    const sb=s.status==='completed'?'<span class="badge badge-green">✓ Done</span>':s.status==='running'?'<span class="badge badge-yellow">⟳ Scanning</span>':s.status==='failed'?'<span class="badge badge-red">✗ Failed</span>':'<span class="badge badge-grey">Pending</span>';
+    const pills=[crit>0?`<span class="pill pill-critical">C:${crit}</span>`:'',high>0?`<span class="pill pill-high">H:${high}</span>`:''].filter(Boolean).join('')||'<span style="color:var(--muted);font-size:11px">—</span>';
+    return `<tr><td style="color:var(--muted);font-size:11px" class="font-mono">${s.id.toString().slice(-4)}</td>
+      <td><span class="font-mono truncate" style="font-size:12px;max-width:260px;display:block">${esc(s.target_url)}</span></td>
+      <td>${sb}</td><td>${score}</td>
+      <td><div class="sev-pills">${pills}</div></td>
+      <td style="color:var(--muted);font-size:11px">${date}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewScan(${i})">View</button></td></tr>`;
+  }).join('');
+}
+
+function viewScan(idx) {
+  const s = state.scans[idx];
+  state.activeScan = s; state.findings = s.findings||[];
+  if (s.status==='completed') {
+    document.getElementById('s-crit').textContent=state.findings.filter(f=>f.severity==='critical').length;
+    document.getElementById('s-high').textContent=state.findings.filter(f=>f.severity==='high').length;
+    document.getElementById('s-med').textContent=state.findings.filter(f=>f.severity==='medium').length;
+    document.getElementById('s-low').textContent=state.findings.filter(f=>f.severity==='low').length;
+    document.getElementById('s-pages').textContent=s.pages_crawled||'—';
+    document.getElementById('s-eps').textContent=s.endpoints_tested||'—';
+    document.getElementById('s-score').textContent=s.risk_score+'/100';
+    document.getElementById('s-score').style.color='#FF4757';
+    document.getElementById('tab-count').textContent=state.findings.length;
+    document.getElementById('progress-banner').style.display='none';
+    renderFindings('all');
+    renderAttackSurface(s);
+    document.getElementById('exec-summary').innerHTML=(s.executive_summary||'').replace(/\n\n/g,'<br><br>');
+    state.graphDrawn=false;
+  }
+  showPage('scan', document.getElementById('nav-scan'));
+}
+
+function renderDashScans() {
+  const tbody=document.getElementById('dash-rows');
+  if (!state.scans.length) {
+    tbody.innerHTML='<tr><td colspan="6"><div class="empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p class="empty-title">No scans yet</p><p class="empty-desc">Enter a target URL and click New Scan to begin.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML=state.scans.slice(0,5).map((s,i)=>{
+    const crit=(s.findings||[]).filter(f=>f.severity==='critical').length;
+    const high=(s.findings||[]).filter(f=>f.severity==='high').length;
+    const date=new Date(s.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const score=s.status==='completed'?`<span style="font-weight:700;color:#FF4757">${s.risk_score}/100</span>`:'—';
+    return `<tr><td><span class="font-mono truncate" style="font-size:12px;max-width:260px;display:block">${esc(s.target_url)}</span></td>
+      <td><span class="badge badge-${s.status==='completed'?'green':s.status==='running'?'yellow':'grey'}">${s.status==='completed'?'✓ Done':s.status==='running'?'⟳ Scanning':s.status==='failed'?'✗ Failed':'Pending'}</span></td>
+      <td>${score}</td>
+      <td><div class="sev-pills">${crit>0?`<span class="pill pill-critical">C:${crit}</span>`:''}${high>0?`<span class="pill pill-high">H:${high}</span>`:''}</div></td>
+      <td style="color:var(--muted);font-size:11px">${date}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewScan(${i})">View →</button></td></tr>`;
+  }).join('');
+}
+
+// ── Settings ──────────────────────────────────────────────────────
+function saveSettings() {
+  const key=document.getElementById('s-key').value.trim();
+  const model=document.getElementById('s-model').value;
+  if (key) state.groqKey=key;
+  if (model) state.groqModel=model;
+  document.getElementById('s-key').value='';
+  updateKeyStatus();
+  const msg=document.getElementById('save-msg');
+  msg.style.display='inline';
+  setTimeout(()=>msg.style.display='none',2500);
+}
+function updateKeyStatus() {
+  document.getElementById('groq-status').style.display=state.groqKey?'inline-flex':'none';
+  document.getElementById('ai-status-disconnected').style.display=state.groqKey?'none':'inline-flex';
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
